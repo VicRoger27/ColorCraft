@@ -13,13 +13,15 @@ import {
   Twitter,
   Sun,
   Moon,
-  Waves
+  Waves,
+  Image
 } from 'lucide-react';
 import chroma from 'chroma-js';
 import { 
   generateHarmony, 
   downloadColorAsPng, 
   downloadPaletteAsPng, 
+  copyColorImageToClipboard,
   HarmonyType 
 } from './lib/colorUtils';
 
@@ -89,6 +91,7 @@ export default function App() {
   const [selectedColor, setSelectedColor] = useState('#6366f1');
   const [pickerColor, setPickerColor] = useState('#6366f1');
   const [copied, setCopied] = useState(false);
+  const [copiedImage, setCopiedImage] = useState(false);
   const [harmonyType, setHarmonyType] = useState<HarmonyType>('analogous');
   const [palette, setPalette] = useState<string[]>([]);
   const [isDarkMode, setIsDarkMode] = useState(true);
@@ -122,6 +125,14 @@ export default function App() {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyImage = async (color: string) => {
+    const success = await copyColorImageToClipboard(color);
+    if (success) {
+      setCopiedImage(true);
+      setTimeout(() => setCopiedImage(false), 2000);
+    }
   };
 
   const generateRandomColor = () => {
@@ -344,7 +355,7 @@ export default function App() {
                     {pickerColor.toUpperCase()}
                   </motion.span>
                   
-                  <div className="flex gap-2 pointer-events-auto">
+                  <div className="flex flex-wrap gap-2 justify-center pointer-events-auto">
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
@@ -356,6 +367,18 @@ export default function App() {
                     >
                       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                       {copied ? 'Copied!' : 'Copy HEX'}
+                    </button>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyImage(pickerColor);
+                      }}
+                      className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 ${
+                        chroma(pickerColor).luminance() > 0.5 ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                      }`}
+                    >
+                      {copiedImage ? <Check className="w-4 h-4" /> : <Image className="w-4 h-4" />}
+                      {copiedImage ? 'Copied Image!' : 'Copy Image'}
                     </button>
                     <button 
                       onClick={(e) => {
