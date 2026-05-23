@@ -120,17 +120,32 @@ const Glitter = React.memo(() => {
   const starIndices = useMemo(() => Array.from({ length: 25 }).map((_, i) => i), []);
 
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden z-[1] select-none">
+    <motion.div
+      key="glitter"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 1.5, ease: "easeInOut" }}
+      className="absolute inset-0 pointer-events-none overflow-hidden z-[1] select-none"
+    >
       {starIndices.map((i) => (
         <SingleStar key={i} />
       ))}
-    </div>
+    </motion.div>
   );
 });
 
 const FloatingBlobs = React.memo(({ isBgLight }: { isBgLight: boolean }) => {
+  const targetOpacity = isBgLight ? 0.7 : 0.5;
   return (
-    <div className={`absolute inset-0 pointer-events-none overflow-hidden z-0 select-none transition-opacity duration-300 ${isBgLight ? 'opacity-70' : 'opacity-50'}`}>
+    <motion.div
+      key="floating-blobs"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: targetOpacity }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 1.8, ease: "easeInOut" }}
+      className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none"
+    >
       <style>{`
         @keyframes blobs-flow {
           0% {
@@ -181,14 +196,20 @@ const FloatingBlobs = React.memo(({ isBgLight }: { isBgLight: boolean }) => {
           } as React.CSSProperties}
         />
       ))}
-    </div>
+    </motion.div>
   );
 });
 
 const FlowingRiver = React.memo(({ color, isBgLight }: { color: string; isBgLight: boolean }) => {
+  const targetOpacity = isBgLight ? 0.45 : 0.30;
   return (
-    <div 
-      className={`absolute inset-0 pointer-events-none overflow-hidden select-none z-0 transition-opacity duration-300 ${isBgLight ? 'opacity-45' : 'opacity-30'}`}
+    <motion.div
+      key="flowing-river"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: targetOpacity }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 1.8, ease: "easeInOut" }}
+      className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0"
       style={{ '--river-color': color } as React.CSSProperties}
     >
       <motion.div
@@ -209,7 +230,7 @@ const FlowingRiver = React.memo(({ color, isBgLight }: { color: string; isBgLigh
           ease: "linear",
         }}
       />
-    </div>
+    </motion.div>
   );
 });
 
@@ -708,9 +729,11 @@ export default function App() {
       />
 
       {/* Animated Background Effects */}
-      {showRiver && <FlowingRiver color={selectedColor} isBgLight={isBgLight} />}
-      {showBlobs && <FloatingBlobs isBgLight={isBgLight} />}
-      {showStars && <Glitter />}
+      <AnimatePresence>
+        {showRiver && <FlowingRiver color={selectedColor} isBgLight={isBgLight} />}
+        {showBlobs && <FloatingBlobs isBgLight={isBgLight} />}
+        {showStars && <Glitter />}
+      </AnimatePresence>
 
       {/* GPU River Warning Modal */}
       <AnimatePresence>
