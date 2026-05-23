@@ -38,11 +38,11 @@ const fastHexToRgb = (hex: string): [number, number, number] => {
     const r = parseInt(clean[0] + clean[0], 16);
     const g = parseInt(clean[1] + clean[1], 16);
     const b = parseInt(clean[2] + clean[2], 16);
-    return [isNaN(r) ? 99 : r, isNaN(g) ? 102 : g, isNaN(b) ? 241 : b];
+    return [isNaN(r) ? 17 : r, isNaN(g) ? 255 : g, isNaN(b) ? 170 : b];
   }
   const num = parseInt(clean, 16);
   if (isNaN(num) || clean.length !== 6) {
-    return [99, 102, 241];
+    return [17, 255, 170];
   }
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 };
@@ -271,7 +271,7 @@ const Header = React.memo(({
     try {
       return fastHexToRgb(selectedColor);
     } catch (_) {
-      return [99, 102, 241];
+      return [17, 255, 170];
     }
   }, [selectedColor]);
 
@@ -541,8 +541,8 @@ const HarmonyGeneratorPanel = React.memo(({
 
 
 export default function App() {
-  const [selectedColor, setSelectedColor] = useState('#6366f1');
-  const [pickerColor, setPickerColor] = useState('#6366f1');
+  const [selectedColor, setSelectedColor] = useState('#11FFAA');
+  const [pickerColor, setPickerColor] = useState('#11FFAA');
   const [copied, setCopied] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const [harmonyType, setHarmonyType] = useState<HarmonyType>('analogous');
@@ -637,7 +637,7 @@ export default function App() {
     try {
       return fastHexToRgb(bgBaseColor);
     } catch (_) {
-      return [99, 102, 241];
+      return [17, 255, 170];
     }
   }, [bgBaseColor]);
 
