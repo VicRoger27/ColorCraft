@@ -29,6 +29,7 @@ import {
   copyColorImageToClipboard,
   HarmonyType 
 } from './lib/colorUtils';
+import { PaletteCraft } from './components/PaletteCraft';
 
 // High-performance vanilla hex decoding & relative luminance computation
 // Bypasses heavy chroma-js parser instantiation on rapid mouse/drag events to eliminate micro-stutters
@@ -259,6 +260,8 @@ const Header = React.memo(({
   showSettings,
   setShowSettings,
   selectedColor,
+  currentMode,
+  setCurrentMode,
 }: {
   isDarkMode: boolean;
   setIsDarkMode: (val: boolean) => void;
@@ -266,6 +269,8 @@ const Header = React.memo(({
   showSettings: boolean;
   setShowSettings: (val: boolean) => void;
   selectedColor: string;
+  currentMode: 'colorcraft' | 'palettecraft';
+  setCurrentMode: (val: 'colorcraft' | 'palettecraft') => void;
 }) => {
   const textRgb = useMemo(() => {
     try {
@@ -278,43 +283,80 @@ const Header = React.memo(({
   return (
     <header className={`border-b backdrop-blur-md sticky top-0 z-50 transition-colors duration-300 ${isBgLight ? 'border-black/10 bg-white/80 text-slate-900' : 'border-white/10 bg-black/40 text-white'}`}>
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Palette className="w-5 h-5 text-white" />
-          </div>
-          <h1 className="text-xl font-extrabold tracking-tight relative cursor-default select-none flex items-center">
-            {/* Glowing Atmosphere Blur Layer (Behind) */}
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => setCurrentMode('colorcraft')}
+            className="flex items-center gap-2.5 text-left group cursor-pointer"
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform shrink-0">
+              <Palette className="w-5 h-5 text-white" />
+            </div>
+            <h1 className="text-xl font-extrabold tracking-tight relative cursor-pointer select-none flex items-center">
+              {/* Glowing Atmosphere Blur Layer (Behind) */}
+              <span 
+                className="absolute inset-0 block font-black select-none pointer-events-none blur-[10px] transition-all duration-500"
+                style={{
+                  color: selectedColor,
+                  opacity: currentMode === 'colorcraft' ? (isBgLight ? 0.45 : 0.75) : 0,
+                  transform: 'scale(1.02)',
+                }}
+              >
+                ColorCraft
+              </span>
+              
+              {/* Main Interactive Animated Text (In front) */}
+              <motion.span 
+                className="relative z-10 bg-clip-text text-transparent block font-black transition-all duration-300"
+                style={{ 
+                  backgroundImage: currentMode === 'colorcraft'
+                    ? `linear-gradient(45deg, ${isBgLight ? '#1e293b' : '#ffffff'} 15%, ${selectedColor} 40%, ${selectedColor} 60%, ${isBgLight ? '#1e293b' : '#ffffff'} 85%)`
+                    : 'none',
+                  color: currentMode === 'colorcraft' ? undefined : (isBgLight ? '#64748b' : '#94a3b8'),
+                  backgroundSize: '250% 100%',
+                }}
+                animate={currentMode === 'colorcraft' ? {
+                  backgroundPosition: ['100% 0%', '0% 0%'],
+                } : {}}
+                transition={{
+                  duration: 8,
+                  repeat: Infinity,
+                  repeatType: "mirror",
+                  ease: "linear"
+                }}
+              >
+                ColorCraft
+              </motion.span>
+            </h1>
+          </button>
+
+          {/* Sleek divider bar */}
+          <div className={`h-5 w-px ${isBgLight ? 'bg-black/15' : 'bg-white/15'}`} />
+
+          {/* Interactive Bookmark / Switcher for PaletteCraft */}
+          <button
+            onClick={() => setCurrentMode('palettecraft')}
+            className="relative font-bold text-sm tracking-tight select-none cursor-pointer flex items-center group/tab ml-1"
+          >
             <span 
-              className="absolute inset-0 block font-black select-none pointer-events-none blur-[10px] transition-colors duration-500"
+              className="absolute inset-x-0 inset-y-1 block font-extrabold select-none pointer-events-none blur-[8px] transition-all duration-500"
               style={{
                 color: selectedColor,
-                opacity: isBgLight ? 0.45 : 0.75,
+                opacity: currentMode === 'palettecraft' ? (isBgLight ? 0.4 : 0.7) : 0,
                 transform: 'scale(1.02)',
               }}
             >
-              ColorCraft
+              PaletteCraft
             </span>
-            
-            {/* Main Interactive Animated Text (In front) */}
-            <motion.span 
-              className="relative z-10 bg-clip-text text-transparent block font-black"
-              style={{ 
-                backgroundImage: `linear-gradient(45deg, ${isBgLight ? '#1e293b' : '#ffffff'} 15%, ${selectedColor} 40%, ${selectedColor} 60%, ${isBgLight ? '#1e293b' : '#ffffff'} 85%)`,
-                backgroundSize: '250% 100%',
-              }}
-              animate={{
-                backgroundPosition: ['100% 0%', '0% 0%'],
-              }}
-              transition={{
-                duration: 8,
-                repeat: Infinity,
-                repeatType: "mirror",
-                ease: "linear"
-              }}
+            <span 
+              className={`relative z-10 font-black tracking-tight text-lg py-1 transition-all duration-300 ${
+                currentMode === 'palettecraft'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-extrabold'
+                  : (isBgLight ? 'text-slate-400 hover:text-slate-800' : 'text-slate-500 hover:text-slate-300')
+              }`}
             >
-              ColorCraft
-            </motion.span>
-          </h1>
+              PaletteCraft
+            </span>
+          </button>
         </div>
         <div className="flex items-center gap-3">
           {/* Theme Toggle */}
@@ -548,6 +590,7 @@ export default function App() {
   const [harmonyType, setHarmonyType] = useState<HarmonyType>('analogous');
   const [palette, setPalette] = useState<string[]>([]);
   const [isDarkMode, setIsDarkMode] = useState(true);
+  const [currentMode, setCurrentMode] = useState<'colorcraft' | 'palettecraft'>('colorcraft');
   const [showRiver, setShowRiver] = useState(false);
   const [showRiverWarning, setShowRiverWarning] = useState(false);
   const [showBlobs, setShowBlobs] = useState(false);
@@ -772,6 +815,8 @@ export default function App() {
           showSettings={showSettings}
           setShowSettings={setShowSettings}
           selectedColor={selectedColor}
+          currentMode={currentMode}
+          setCurrentMode={setCurrentMode}
         />
 
         {/* Atmosphere Settings Slide Drawer */}
@@ -888,123 +933,152 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        <main className="max-w-7xl mx-auto px-6 py-12 grid lg:grid-cols-12 gap-12">
-          {/* Left Column: Picker & Main Color */}
-          <div className="lg:col-span-5 space-y-8">
-            <section className="space-y-4">
-              <h2 className={`text-sm font-semibold uppercase tracking-widest flex items-center gap-2 ${isBgLight ? 'text-slate-500' : 'text-white/60'}`}>
-                <Zap className="w-4 h-4 text-indigo-500" /> Main Color
-              </h2>
-              
-              <div className="space-y-4">
-                <motion.div 
-                  className="w-full aspect-square rounded-[2rem] shadow-2xl overflow-hidden relative"
-                  style={{ backgroundColor: pickerColor }}
-                >
-                  <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center z-10 pointer-events-none">
-                    <motion.span 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      key={selectedColor}
-                      className={`text-4xl md:text-5xl font-black tracking-tighter mb-4 ${isPickerColorLight ? 'text-black' : 'text-white'}`}
-                    >
-                      {pickerColor.toUpperCase()}
-                    </motion.span>
+        <main className="max-w-7xl mx-auto px-6 py-12">
+          <AnimatePresence mode="wait">
+            {currentMode === 'colorcraft' ? (
+              <motion.div
+                key="colorcraft-view"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+                className="grid lg:grid-cols-12 gap-12"
+              >
+                {/* Left Column: Picker & Main Color */}
+                <div className="lg:col-span-5 space-y-8">
+                  <section className="space-y-4">
+                    <h2 className={`text-sm font-semibold uppercase tracking-widest flex items-center gap-2 ${isBgLight ? 'text-slate-500' : 'text-white/60'}`}>
+                      <Zap className="w-4 h-4 text-indigo-500" /> Main Color
+                    </h2>
                     
-                    <div className="flex flex-wrap gap-2 justify-center pointer-events-auto">
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          copyToClipboard(pickerColor);
-                        }}
-                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
-                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                        }`}
+                    <div className="space-y-4">
+                      <motion.div 
+                        className="w-full aspect-square rounded-[2rem] shadow-2xl overflow-hidden relative"
+                        style={{ backgroundColor: pickerColor }}
                       >
-                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        {copied ? 'Copied!' : 'Copy HEX'}
-                      </button>
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCopyImage(pickerColor);
-                        }}
-                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
-                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                        }`}
-                      >
-                        {copiedImage ? <Check className="w-4 h-4" /> : <Image className="w-4 h-4" />}
-                        {copiedImage ? 'Copied Image!' : 'Copy Image'}
-                      </button>
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          downloadColorAsPng(pickerColor, `color-${pickerColor.replace('#', '')}.png`);
-                        }}
-                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
-                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                        }`}
-                      >
-                        <Download className="w-4 h-4" />
-                        PNG
-                      </button>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center z-10 pointer-events-none">
+                          <motion.span 
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            key={selectedColor}
+                            className={`text-4xl md:text-5xl font-black tracking-tighter mb-4 ${isPickerColorLight ? 'text-black' : 'text-white'}`}
+                          >
+                            {pickerColor.toUpperCase()}
+                          </motion.span>
+                          
+                          <div className="flex flex-wrap gap-2 justify-center pointer-events-auto">
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyToClipboard(pickerColor);
+                              }}
+                              className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                                isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                              }`}
+                            >
+                              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                              {copied ? 'Copied!' : 'Copy HEX'}
+                            </button>
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyImage(pickerColor);
+                              }}
+                              className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                                isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                              }`}
+                            >
+                              {copiedImage ? <Check className="w-4 h-4" /> : <Image className="w-4 h-4" />}
+                              {copiedImage ? 'Copied Image!' : 'Copy Image'}
+                            </button>
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadColorAsPng(pickerColor, `color-${pickerColor.replace('#', '')}.png`);
+                              }}
+                              className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                                isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                              }`}
+                            >
+                              <Download className="w-4 h-4" />
+                              PNG
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Hidden Native Picker Overlay */}
+                        <input 
+                          type="color" 
+                          value={pickerColor}
+                          onChange={handleColorChange}
+                          onBlur={handleColorBlur}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-0"
+                        />
+                      </motion.div>
+                      
+                      {/* Flat clean action details underneath, removing overlapping layers */}
+                      <div className="flex items-center justify-between px-2">
+                        <button 
+                          onClick={generateRandomColor}
+                          className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${isBgLight ? 'text-slate-700 hover:bg-black/5 hover:text-indigo-600' : 'text-white/80 hover:bg-white/5 hover:text-indigo-400'}`}
+                        >
+                          <RefreshCw className="w-3.5 h-3.5 text-indigo-500" /> Randomize
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </section>
 
-                  {/* Hidden Native Picker Overlay */}
-                  <input 
-                    type="color" 
-                    value={pickerColor}
-                    onChange={handleColorChange}
-                    onBlur={handleColorBlur}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-0"
+                  {/* Memoized Custom Hex Input Section */}
+                  <CustomHexSection
+                    customHex={customHex}
+                    handleHexInputChange={handleHexInputChange}
+                    isBgLight={isBgLight}
                   />
-                </motion.div>
-                
-                {/* Flat clean action details underneath, removing overlapping layers */}
-                <div className="flex items-center justify-between px-2">
-                  <button 
-                    onClick={generateRandomColor}
-                    className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${isBgLight ? 'text-slate-700 hover:bg-black/5 hover:text-indigo-600' : 'text-white/80 hover:bg-white/5 hover:text-indigo-400'}`}
-                  >
-                    <RefreshCw className="w-3.5 h-3.5 text-indigo-500" /> Randomize
-                  </button>
                 </div>
-              </div>
-            </section>
 
-            {/* Memoized Custom Hex Input Section */}
-            <CustomHexSection
-              customHex={customHex}
-              handleHexInputChange={handleHexInputChange}
-              isBgLight={isBgLight}
-            />
-          </div>
+                {/* Right Column: Harmony & Palette */}
+                <div className="lg:col-span-7 space-y-8">
+                  {/* Memoized Harmony Panel Component (Zero lag on drag) */}
+                  <HarmonyGeneratorPanel
+                    palette={palette}
+                    harmonyType={harmonyType}
+                    setHarmonyType={setHarmonyType}
+                    isBgLight={isBgLight}
+                    setSelectedColor={setSelectedColor}
+                    copyToClipboard={copyToClipboard}
+                  />
 
-          {/* Right Column: Harmony & Palette */}
-          <div className="lg:col-span-7 space-y-8">
-            {/* Memoized Harmony Panel Component (Zero lag on drag) */}
-            <HarmonyGeneratorPanel
-              palette={palette}
-              harmonyType={harmonyType}
-              setHarmonyType={setHarmonyType}
-              isBgLight={isBgLight}
-              setSelectedColor={setSelectedColor}
-              copyToClipboard={copyToClipboard}
-            />
-
-            {/* Memoized Color Values Output Section */}
-            <ColorValuesSection
-              selectedColor={selectedColor}
-              isBgLight={isBgLight}
-            />
-          </div>
+                  {/* Memoized Color Values Output Section */}
+                  <ColorValuesSection
+                    selectedColor={selectedColor}
+                    isBgLight={isBgLight}
+                  />
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="palettecraft-view"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+                className="w-full"
+              >
+                <PaletteCraft
+                  isBgLight={isBgLight}
+                  activeColor={selectedColor}
+                  setActiveColor={setSelectedColor}
+                  copyToClipboard={copyToClipboard}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
 
         <footer className={`max-w-7xl mx-auto px-6 py-12 border-t mt-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-colors duration-300 ${isBgLight ? 'border-black/10' : 'border-white/5'}`}>
           <div className={`flex items-center gap-2 opacity-50 ${isBgLight ? 'text-slate-800 font-semibold' : 'text-white'}`}>
             <Palette className="w-4 h-4 text-indigo-500" />
-            <span className="text-xs font-bold tracking-widest uppercase">ColorCraft v1.2</span>
+            <span className="text-xs font-bold tracking-widest uppercase">ColorCraft v2.0</span>
           </div>
           <p className={`text-xs text-center ${isBgLight ? 'text-slate-500 font-medium' : 'text-white/30'}`}>
             Crafted with precision for designers and developers. Export high-quality color assets instantly.
