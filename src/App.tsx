@@ -14,7 +14,12 @@ import {
   Sun,
   Moon,
   Waves,
-  Image
+  Image,
+  Hash,
+  Settings,
+  X,
+  Sparkles,
+  Sliders
 } from 'lucide-react';
 import chroma from 'chroma-js';
 import { 
@@ -25,56 +30,165 @@ import {
   HarmonyType 
 } from './lib/colorUtils';
 
-const Glitter = React.memo(({ color }: { color: string }) => {
-  const particles = useMemo(() => Array.from({ length: 25 }).map(() => ({
-    x: Math.random() * 100 + '%',
-    y: Math.random() * 100 + '%',
-    opacity: Math.random() * 0.3 + 0.1,
-    scale: Math.random() * 0.5 + 0.5,
-    duration: Math.random() * 3 + 2,
-    delay: Math.random() * 5
+// High-performance vanilla hex decoding & relative luminance computation
+// Bypasses heavy chroma-js parser instantiation on rapid mouse/drag events to eliminate micro-stutters
+const fastHexToRgb = (hex: string): [number, number, number] => {
+  const clean = hex.replace('#', '');
+  if (clean.length === 3) {
+    const r = parseInt(clean[0] + clean[0], 16);
+    const g = parseInt(clean[1] + clean[1], 16);
+    const b = parseInt(clean[2] + clean[2], 16);
+    return [isNaN(r) ? 99 : r, isNaN(g) ? 102 : g, isNaN(b) ? 241 : b];
+  }
+  const num = parseInt(clean, 16);
+  if (isNaN(num) || clean.length !== 6) {
+    return [99, 102, 241];
+  }
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+};
+
+const fastIsColorLight = (hex: string): boolean => {
+  const [r, g, b] = fastHexToRgb(hex);
+  // standard relative luminance coefficients for sRGB (rec. 709)
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return luminance > 0.5;
+};
+
+// Extremely optimized, high-performance sRGB multiplier for real-time background color adjustments
+const fastDarkenColor = (hex: string, factor = 0.77): string => {
+  const [r, g, b] = fastHexToRgb(hex);
+  const dr = Math.round(r * factor);
+  const dg = Math.round(g * factor);
+  const db = Math.round(b * factor);
+  const toHex = (c: number) => {
+    const s = Math.max(0, Math.min(255, c)).toString(16);
+    return s.length === 1 ? '0' + s : s;
+  };
+  return `#${toHex(dr)}${toHex(dg)}${toHex(db)}`;
+};
+
+const Glitter = React.memo(() => {
+  const particles = useMemo(() => Array.from({ length: 25 }).map((_, i) => ({
+    id: i,
+    left: Math.random() * 100 + '%',
+    top: Math.random() * 100 + '%',
+    size: Math.random() * 4 + 2, // 2px to 6px
+    delay: Math.random() * 5 + 's',
+    duration: Math.random() * 3 + 2 + 's',
   })), []);
 
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {particles.map((p, i) => (
-        <motion.div
-          key={i}
-          className="absolute w-1 h-1 rounded-full"
-          initial={{ x: p.x, y: p.y, opacity: p.opacity, scale: p.scale }}
-          animate={{ 
-            opacity: [p.opacity, p.opacity + 0.3, p.opacity],
-            scale: [p.scale, p.scale * 1.5, p.scale],
-          }}
-          transition={{ 
-            duration: p.duration, 
-            repeat: Infinity, 
-            ease: "easeInOut",
-            delay: p.delay
-          }}
-          style={{ 
-            backgroundColor: color,
-            willChange: 'transform, opacity'
-          }}
+    <div className="absolute inset-0 pointer-events-none overflow-hidden z-[1] select-none">
+      <style>{`
+        @keyframes glitter-sparkle {
+          0%, 100% {
+            opacity: 0.15;
+            transform: scale(0.6);
+          }
+          50% {
+            opacity: 0.8;
+            transform: scale(1.3);
+          }
+        }
+        .glitter-particle {
+          position: absolute;
+          border-radius: 50%;
+          animation: glitter-sparkle ease-in-out infinite;
+          background-color: var(--selected-color, currentColor);
+          will-change: transform, opacity;
+        }
+      `}</style>
+      {particles.map((p) => (
+        <div
+          key={p.id}
+          className="glitter-particle"
+          style={{
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+            left: p.left,
+            top: p.top,
+            animationDelay: p.delay,
+            animationDuration: p.duration,
+          } as React.CSSProperties}
         />
       ))}
     </div>
   );
 });
 
-const FlowingRiver = React.memo(({ color }: { color: string }) => {
+const FloatingBlobs = React.memo(({ isBgLight }: { isBgLight: boolean }) => {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-10">
+    <div className={`absolute inset-0 pointer-events-none overflow-hidden z-0 select-none transition-opacity duration-300 ${isBgLight ? 'opacity-70' : 'opacity-50'}`}>
+      <style>{`
+        @keyframes blobs-flow {
+          0% {
+            transform: translate(-30vw, -30vh) scale(0.6);
+            opacity: 0;
+          }
+          15% {
+            opacity: var(--blob-max-opacity, 0.4);
+          }
+          85% {
+            opacity: var(--blob-max-opacity, 0.4);
+          }
+          100% {
+            transform: translate(110vw, 110vh) scale(1.4);
+            opacity: 0;
+          }
+        }
+        .river-blob {
+          position: absolute;
+          border-radius: 50%;
+          animation: blobs-flow linear infinite;
+          will-change: transform, opacity;
+          background-color: var(--blob-color, rgba(255,255,255,0.25));
+          filter: blur(65px);
+        }
+      `}</style>
+      {[
+        { size: 250, delay: '0s', duration: '14s', top: '10%', left: '-5%', opacity: 0.35 },
+        { size: 180, delay: '2.5s', duration: '11s', top: '-10%', left: '20%', opacity: 0.25 },
+        { size: 300, delay: '5s', duration: '18s', top: '5%', left: '40%', opacity: 0.3 },
+        { size: 220, delay: '7s', duration: '13s', top: '-15%', left: '5%', opacity: 0.4 },
+        { size: 280, delay: '9s', duration: '16s', top: '25%', left: '-15%', opacity: 0.25 },
+        { size: 190, delay: '11.5s', duration: '12s', top: '-5%', left: '30%', opacity: 0.35 },
+        { size: 320, delay: '13.5s', duration: '20s', top: '15%', left: '10%', opacity: 0.2 },
+        { size: 240, delay: '16s', duration: '15s', top: '-20%', left: '50%', opacity: 0.3 },
+      ].map((b, i) => (
+        <div
+          key={i}
+          className="river-blob"
+          style={{
+            width: `${b.size}px`,
+            height: `${b.size}px`,
+            left: b.left,
+            top: b.top,
+            animationDelay: b.delay,
+            animationDuration: b.duration,
+            '--blob-max-opacity': b.opacity,
+          } as React.CSSProperties}
+        />
+      ))}
+    </div>
+  );
+});
+
+const FlowingRiver = React.memo(({ color, isBgLight }: { color: string; isBgLight: boolean }) => {
+  return (
+    <div 
+      className={`absolute inset-0 pointer-events-none overflow-hidden select-none z-0 transition-opacity duration-300 ${isBgLight ? 'opacity-45' : 'opacity-30'}`}
+      style={{ '--river-color': color } as React.CSSProperties}
+    >
       <motion.div
-        className="absolute w-[150%] h-[150%] -top-1/4 -left-1/4"
+        className="absolute w-[200%] h-[200%] -top-1/2 -left-1/2"
         style={{
-          background: `linear-gradient(45deg, transparent 45%, ${color} 50%, transparent 55%)`,
-          filter: 'blur(80px)',
+          background: `linear-gradient(45deg, transparent 25%, var(--river-color) 45%, var(--river-color) 55%, transparent 75%)`,
+          filter: 'blur(95px)',
           willChange: 'transform'
         }}
         animate={{
-          x: ['-10%', '10%'],
-          y: ['-5%', '5%'],
+          x: ['-12%', '12%'],
+          y: ['-6%', '6%'],
         }}
         transition={{
           duration: 20,
@@ -87,6 +201,334 @@ const FlowingRiver = React.memo(({ color }: { color: string }) => {
   );
 });
 
+// Memoized Subcomponents to completely eliminate color picker lag and guarantee readability
+const AtmosphereSwitch = React.memo(({
+  label,
+  description,
+  icon: Icon,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  icon: React.ComponentType<any>;
+  checked: boolean;
+  onChange: () => void;
+}) => {
+  return (
+    <div className="flex items-center justify-between gap-4 p-4 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-all">
+      <div className="flex gap-3">
+        <div className="p-2 rounded-xl shrink-0 h-10 w-10 flex items-center justify-center bg-indigo-500/10 text-indigo-500">
+          <Icon className="w-5 h-5" />
+        </div>
+        <div className="space-y-0.5">
+          <span className="text-sm font-bold block">{label}</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 block leading-tight">{description}</span>
+        </div>
+      </div>
+      <button
+        onClick={onChange}
+        className={`w-11 h-6 rounded-full p-1 transition-colors relative flex items-center shrink-0 cursor-pointer ${checked ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-800'}`}
+      >
+        <motion.div
+          className="w-4 h-4 rounded-full bg-white shadow-md pointer-events-none"
+          layout
+          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+          style={{ x: checked ? 20 : 0 }}
+        />
+      </button>
+    </div>
+  );
+});
+
+const Header = React.memo(({
+  isDarkMode,
+  setIsDarkMode,
+  isBgLight,
+  showSettings,
+  setShowSettings,
+  selectedColor,
+}: {
+  isDarkMode: boolean;
+  setIsDarkMode: (val: boolean) => void;
+  isBgLight: boolean;
+  showSettings: boolean;
+  setShowSettings: (val: boolean) => void;
+  selectedColor: string;
+}) => {
+  const textRgb = useMemo(() => {
+    try {
+      return fastHexToRgb(selectedColor);
+    } catch (_) {
+      return [99, 102, 241];
+    }
+  }, [selectedColor]);
+
+  return (
+    <header className={`border-b backdrop-blur-md sticky top-0 z-50 transition-colors duration-300 ${isBgLight ? 'border-black/10 bg-white/80 text-slate-900' : 'border-white/10 bg-black/40 text-white'}`}>
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <Palette className="w-5 h-5 text-white" />
+          </div>
+          <h1 className="text-xl font-extrabold tracking-tight relative cursor-default select-none flex items-center">
+            {/* Glowing Atmosphere Blur Layer (Behind) */}
+            <span 
+              className="absolute inset-0 block font-black select-none pointer-events-none blur-[10px] transition-colors duration-500"
+              style={{
+                color: selectedColor,
+                opacity: isBgLight ? 0.45 : 0.75,
+                transform: 'scale(1.02)',
+              }}
+            >
+              ColorCraft
+            </span>
+            
+            {/* Main Interactive Animated Text (In front) */}
+            <motion.span 
+              className="relative z-10 bg-clip-text text-transparent block font-black"
+              style={{ 
+                backgroundImage: `linear-gradient(45deg, ${isBgLight ? '#1e293b' : '#ffffff'} 15%, ${selectedColor} 40%, ${selectedColor} 60%, ${isBgLight ? '#1e293b' : '#ffffff'} 85%)`,
+                backgroundSize: '250% 100%',
+              }}
+              animate={{
+                backgroundPosition: ['100% 0%', '0% 0%'],
+              }}
+              transition={{
+                duration: 8,
+                repeat: Infinity,
+                repeatType: "mirror",
+                ease: "linear"
+              }}
+            >
+              ColorCraft
+            </motion.span>
+          </h1>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* Theme Toggle */}
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className={`p-2 rounded-xl transition-all active:scale-95 cursor-pointer ${isBgLight ? 'hover:bg-black/5 text-slate-600 hover:text-slate-900' : 'hover:bg-white/5 text-white/70 hover:text-white'}`}
+            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+
+          {/* Atmosphere Settings Trigger */}
+          <button
+            onClick={() => setShowSettings(!showSettings)}
+            className={`p-2 rounded-xl transition-all active:scale-95 flex items-center gap-2 cursor-pointer ${showSettings ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : (isBgLight ? 'hover:bg-black/5 text-slate-600 hover:text-slate-900' : 'hover:bg-white/5 text-white/70 hover:text-white')}`}
+            title="Toggle Atmosphere Settings"
+          >
+            <motion.div
+              animate={{ rotate: showSettings ? 90 : 0 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+            >
+              <Settings className="w-5 h-5" />
+            </motion.div>
+            <span className="text-[10px] font-bold hidden sm:inline uppercase tracking-widest">
+              Atmosphere
+            </span>
+          </button>
+
+          <div className={`w-px h-6 mx-1 ${isBgLight ? 'bg-black/10' : 'bg-white/10'}`} />
+
+          <a 
+            href="https://github.com/VicRoger27/ColorCraft" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className={`p-2 rounded-full transition-colors ${isBgLight ? 'hover:bg-black/5 text-slate-600 hover:text-slate-900' : 'hover:bg-white/5 text-white/70 hover:text-white'}`}
+          >
+            <Github className="w-5 h-5" />
+          </a>
+        </div>
+      </div>
+    </header>
+  );
+});
+
+const CustomHexSection = React.memo(({
+  customHex,
+  handleHexInputChange,
+  isBgLight
+}: {
+  customHex: string;
+  handleHexInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  isBgLight: boolean;
+}) => {
+  const isValid = chroma.valid('#' + customHex);
+  return (
+    <section className={`rounded-3xl p-6 space-y-4 transition-colors duration-300 ${isBgLight ? 'bg-white/95 border border-black/10 shadow-lg text-slate-900' : 'bg-slate-950/80 border border-white/10 shadow-xl text-white'}`}>
+      <h3 className={`text-sm font-semibold flex items-center gap-2 ${isBgLight ? 'text-slate-900' : 'text-white'}`}>
+        <Hash className="w-4 h-4 text-indigo-500" /> Enter Custom Hex
+      </h3>
+      <div className="relative group">
+        <span className={`absolute left-4 top-1/2 -translate-y-1/2 font-mono font-bold text-sm ${isBgLight ? 'text-slate-400' : 'text-white/40'}`}>
+          #
+        </span>
+        <input
+          type="text"
+          placeholder="6366F1"
+          value={customHex.toUpperCase()}
+          onChange={handleHexInputChange}
+          maxLength={6}
+          className={`w-full pl-8 pr-12 py-3 rounded-xl font-mono text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all ${
+            isBgLight 
+              ? 'bg-slate-100 border-black/10 text-slate-800 placeholder-slate-400 shadow-inner' 
+              : 'bg-black/40 border-white/10 text-white placeholder-white/20 shadow-inner'
+          }`}
+        />
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+          <div 
+            className="w-5 h-5 rounded-full border border-black/10 shadow-sm transition-all duration-300"
+            style={{ backgroundColor: isValid ? '#' + customHex : 'transparent' }}
+          />
+        </div>
+      </div>
+      {customHex.length > 0 && !isValid && (
+        <p className="text-xs font-semibold text-red-500">Please enter a valid hex code (e.g. FFF or 6366F1)</p>
+      )}
+    </section>
+  );
+});
+
+const ColorValuesSection = React.memo(({
+  selectedColor,
+  isBgLight
+}: {
+  selectedColor: string;
+  isBgLight: boolean;
+}) => {
+  const rgbString = useMemo(() => {
+    try {
+      return chroma(selectedColor).rgb().join(', ');
+    } catch (_) {
+      return '';
+    }
+  }, [selectedColor]);
+
+  const hslString = useMemo(() => {
+    try {
+      return chroma(selectedColor).hsl().map(v => isNaN(v) ? 0 : Math.round(v)).join(', ');
+    } catch (_) {
+      return '';
+    }
+  }, [selectedColor]);
+
+  return (
+    <section className={`rounded-3xl p-6 space-y-6 transition-colors duration-300 ${isBgLight ? 'bg-white/95 border border-black/10 shadow-lg text-slate-900' : 'bg-slate-950/80 border border-white/10 shadow-xl text-white'}`}>
+      <h3 className={`text-sm font-semibold flex items-center gap-2 ${isBgLight ? 'text-slate-900' : 'text-white'}`}>
+        <Layers className="w-4 h-4 text-indigo-500" /> Color Values
+      </h3>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <span className={`text-[10px] uppercase font-bold ${isBgLight ? 'text-slate-400' : 'text-white/40'}`}>RGB</span>
+          <div className={`px-3 py-2 rounded-lg font-mono text-sm border transition-colors ${isBgLight ? 'bg-slate-100 border-black/10 text-slate-700' : 'bg-black/40 border-white/5 text-white/80'}`}>
+            {rgbString}
+          </div>
+        </div>
+        <div className="space-y-1">
+          <span className={`text-[10px] uppercase font-bold ${isBgLight ? 'text-slate-400' : 'text-white/40'}`}>HSL</span>
+          <div className={`px-3 py-2 rounded-lg font-mono text-sm border transition-colors ${isBgLight ? 'bg-slate-100 border-black/10 text-slate-700' : 'bg-black/40 border-white/5 text-white/80'}`}>
+            {hslString}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+});
+
+const HarmonyGeneratorPanel = React.memo(({
+  palette,
+  harmonyType,
+  setHarmonyType,
+  isBgLight,
+  setSelectedColor,
+  copyToClipboard
+}: {
+  palette: string[];
+  harmonyType: HarmonyType;
+  setHarmonyType: (type: HarmonyType) => void;
+  isBgLight: boolean;
+  setSelectedColor: (color: string) => void;
+  copyToClipboard: (color: string) => void;
+}) => {
+  return (
+    <section className={`rounded-[2.5rem] p-6 md:p-8 space-y-6 transition-colors duration-300 ${isBgLight ? 'bg-white/95 border border-black/10 shadow-lg text-slate-900' : 'bg-slate-950/80 border border-white/10 shadow-xl text-white'}`}>
+      <div className="flex items-center justify-between">
+        <h2 className={`text-sm font-medium uppercase tracking-widest flex items-center gap-2 ${isBgLight ? 'text-slate-500' : 'text-white/60'}`}>
+          <Palette className="w-4 h-4 text-indigo-500" /> Harmony Generator
+        </h2>
+        <button 
+          onClick={() => downloadPaletteAsPng(palette, `palette-${harmonyType}.png`)}
+          className={`text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${isBgLight ? 'text-indigo-600 hover:text-indigo-700' : 'text-indigo-400 hover:text-indigo-300'}`}
+        >
+          Export Palette <Download className="w-3 h-3" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {(['analogous', 'complementary', 'triadic', 'tetradic', 'monochromatic'] as HarmonyType[]).map((type) => (
+          <button
+            key={type}
+            onClick={() => setHarmonyType(type)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
+              harmonyType === type 
+                ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' 
+                : (isBgLight ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white')
+            }`}
+          >
+            {type}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <AnimatePresence mode="popLayout">
+          {palette.map((color, index) => (
+            <motion.div
+              key={`${color}-${index}`}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ delay: index * 0.05 }}
+              className="group relative"
+            >
+              <div 
+                className="w-full h-48 rounded-2xl shadow-lg transition-transform group-hover:-translate-y-1 cursor-pointer overflow-hidden"
+                style={{ backgroundColor: color }}
+                onClick={() => setSelectedColor(color)}
+              >
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                  <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-black/20 backdrop-blur-md ${chroma(color).luminance() > 0.5 ? 'text-black' : 'text-white'}`}>
+                    Apply Base
+                  </span>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between px-1">
+                <span className={`font-mono text-xs font-bold ${isBgLight ? 'text-slate-600' : 'text-white/60'}`}>{color.toUpperCase()}</span>
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    copyToClipboard(color);
+                  }}
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isBgLight ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-900' : 'hover:bg-white/10 text-white/40 hover:text-white'}`}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </section>
+  );
+});
+
+
+
+
 export default function App() {
   const [selectedColor, setSelectedColor] = useState('#6366f1');
   const [pickerColor, setPickerColor] = useState('#6366f1');
@@ -97,12 +539,30 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [showRiver, setShowRiver] = useState(false);
   const [showRiverWarning, setShowRiverWarning] = useState(false);
-  const [isDynamicBg, setIsDynamicBg] = useState(false);
-  const [showDynamicBgWarning, setShowDynamicBgWarning] = useState(false);
+  const [showBlobs, setShowBlobs] = useState(false);
+  const [showBlobsWarning, setShowBlobsWarning] = useState(false);
+  const [showStars, setShowStars] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
+  const [hasAcceptedRiverWarning, setHasAcceptedRiverWarning] = useState(() => {
+    try {
+      return localStorage.getItem('hasAcceptedRiverWarning') === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
+  const [hasAcceptedBlobsWarning, setHasAcceptedBlobsWarning] = useState(() => {
+    try {
+      return localStorage.getItem('hasAcceptedBlobsWarning') === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
+  const [customHex, setCustomHex] = useState(selectedColor.replace('#', ''));
 
-  // Sync picker color when selected color changes (e.g. from randomizer or palette click)
+  // Sync picker color and custom hex input when selected color changes (e.g. from randomizer or palette click)
   useEffect(() => {
     setPickerColor(selectedColor);
+    setCustomHex(selectedColor.replace('#', ''));
   }, [selectedColor]);
 
   const updatePalette = useCallback(() => {
@@ -117,15 +577,26 @@ export default function App() {
     setPickerColor(e.target.value);
   };
 
+  const handleHexInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    // Keep only valid hex characters
+    const val = e.target.value.replace(/[^0-9A-Fa-f]/g, '');
+    setCustomHex(val);
+    
+    const normalizedVal = '#' + val;
+    if ((val.length === 3 || val.length === 6) && chroma.valid(normalizedVal)) {
+      setSelectedColor(normalizedVal);
+    }
+  }, []);
+
   const handleColorBlur = () => {
     setSelectedColor(pickerColor);
   };
 
-  const copyToClipboard = (text: string) => {
+  const copyToClipboard = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, []);
 
   const handleCopyImage = async (color: string) => {
     const success = await copyColorImageToClipboard(color);
@@ -135,37 +606,59 @@ export default function App() {
     }
   };
 
-  const generateRandomColor = () => {
+  const generateRandomColor = useCallback(() => {
     setSelectedColor(chroma.random().hex());
-  };
+  }, []);
 
-  const isLight = chroma(selectedColor).luminance() > 0.5;
+  const isPickerColorLight = useMemo(() => {
+    try {
+      return fastIsColorLight(pickerColor);
+    } catch (_) {
+      return false;
+    }
+  }, [pickerColor]);
 
-  const bgBaseColor = isDynamicBg ? pickerColor : (isDarkMode ? '#334155' : '#cbd5e1');
+  const isBgLight = !isDarkMode;
+
+  const bgBaseColor = isDarkMode ? '#334155' : '#cbd5e1';
+
+  const bgRgb = useMemo(() => {
+    try {
+      return fastHexToRgb(bgBaseColor);
+    } catch (_) {
+      return [99, 102, 241];
+    }
+  }, [bgBaseColor]);
 
   return (
     <div 
-      className={`min-h-screen font-sans selection:bg-indigo-500/30 transition-all duration-1000 ease-in-out relative overflow-hidden ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
-      style={{ backgroundColor: isDarkMode ? '#0a0a0a' : '#f8fafc' }}
+      className={`min-h-screen font-sans selection:bg-indigo-500/30 relative overflow-hidden transition-colors duration-300 ${isBgLight ? 'text-slate-900 font-medium' : 'text-white'}`}
+      style={{ 
+        backgroundColor: isDarkMode ? '#0a0a0a' : '#f8fafc',
+        transition: 'background-color 1000ms cubic-bezier(0.4, 0, 0.2, 1)',
+        '--selected-color': selectedColor,
+        '--blob-color': selectedColor,
+      } as React.CSSProperties}
     >
-      {/* Dynamic Atmospheric Blobs */}
+      {/* Dynamic Atmospheric Corner Glows (Configured to be beautifully cast in light mode) */}
       <div 
         className="fixed inset-0 pointer-events-none transition-opacity duration-1000"
         style={{
           background: `
-            radial-gradient(circle at 0% 0%, ${chroma(bgBaseColor).alpha(isDarkMode ? 0.35 : 0.15).css()} 0%, transparent 60%),
-            radial-gradient(circle at 100% 0%, ${chroma(bgBaseColor).alpha(isDarkMode ? 0.2 : 0.08).css()} 0%, transparent 50%),
-            radial-gradient(circle at 100% 100%, ${chroma(bgBaseColor).alpha(isDarkMode ? 0.3 : 0.12).css()} 0%, transparent 60%),
-            radial-gradient(circle at 0% 100%, ${chroma(bgBaseColor).alpha(isDarkMode ? 0.25 : 0.1).css()} 0%, transparent 50%)
+            radial-gradient(circle at 0% 0%, rgba(${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}, ${isDarkMode ? 0.35 : 0.38}) 0%, transparent 60%),
+            radial-gradient(circle at 100% 0%, rgba(${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}, ${isDarkMode ? 0.2 : 0.24}) 0%, transparent 50%),
+            radial-gradient(circle at 100% 100%, rgba(${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}, ${isDarkMode ? 0.3 : 0.34}) 0%, transparent 60%),
+            radial-gradient(circle at 0% 100%, rgba(${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}, ${isDarkMode ? 0.25 : 0.28}) 0%, transparent 50%)
           `
         }}
       />
 
       {/* Animated Background Effects */}
-      {showRiver && <FlowingRiver color={bgBaseColor} />}
-      <Glitter color={bgBaseColor} />
+      {showRiver && <FlowingRiver color={selectedColor} isBgLight={isBgLight} />}
+      {showBlobs && <FloatingBlobs isBgLight={isBgLight} />}
+      {showStars && <Glitter />}
 
-      {/* GPU Warning Modal */}
+      {/* GPU River Warning Modal */}
       <AnimatePresence>
         {showRiverWarning && (
           <motion.div 
@@ -197,6 +690,10 @@ export default function App() {
                   onClick={() => {
                     setShowRiver(true);
                     setShowRiverWarning(false);
+                    setHasAcceptedRiverWarning(true);
+                    try {
+                      localStorage.setItem('hasAcceptedRiverWarning', 'true');
+                    } catch (_) {}
                   }}
                   className="flex-1 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm transition-colors shadow-lg shadow-indigo-500/20"
                 >
@@ -208,9 +705,9 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Dynamic BG Warning Modal */}
+      {/* GPU Blobs Warning Modal */}
       <AnimatePresence>
-        {showDynamicBgWarning && (
+        {showBlobsWarning && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -223,23 +720,27 @@ export default function App() {
               className={`max-w-sm w-full p-8 rounded-[2.5rem] border shadow-2xl ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'}`}
             >
               <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mb-6">
-                <Zap className="w-8 h-8 text-red-500" />
+                <Layers className="w-8 h-8 text-red-500" />
               </div>
               <h3 className={`text-xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>GPU Stress Warning</h3>
               <p className={`text-sm mb-8 ${isDarkMode ? 'text-white/60' : 'text-slate-500'}`}>
-                Enabling real-time background color updates can be demanding on your hardware. Do you want to proceed?
+                The "Floating Blobs" effect can be hardware-intensive on older devices or certain browsers. Do you want to proceed?
               </p>
               <div className="flex gap-3">
                 <button 
-                  onClick={() => setShowDynamicBgWarning(false)}
+                  onClick={() => setShowBlobsWarning(false)}
                   className={`flex-1 py-3 rounded-2xl font-bold text-sm transition-colors ${isDarkMode ? 'bg-white/5 hover:bg-white/10 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}`}
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={() => {
-                    setIsDynamicBg(true);
-                    setShowDynamicBgWarning(false);
+                    setShowBlobs(true);
+                    setShowBlobsWarning(false);
+                    setHasAcceptedBlobsWarning(true);
+                    try {
+                      localStorage.setItem('hasAcceptedBlobsWarning', 'true');
+                    } catch (_) {}
                   }}
                   className="flex-1 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm transition-colors shadow-lg shadow-indigo-500/20"
                 >
@@ -252,292 +753,260 @@ export default function App() {
       </AnimatePresence>
 
       <div className="relative z-10">
-      {/* Header */}
-      <header className={`border-b backdrop-blur-md sticky top-0 z-50 transition-colors duration-500 ${isDarkMode ? 'border-white/10 bg-black/20' : 'border-slate-200 bg-white/60'}`}>
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Palette className="w-5 h-5 text-white" />
-            </div>
-            <h1 className={`text-xl font-bold tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              ColorCraft
-            </h1>
-          </div>
-          <div className="flex items-center gap-3">
-            {/* Theme Toggle */}
-            <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className={`p-2 rounded-xl transition-all active:scale-95 ${isDarkMode ? 'hover:bg-white/5 text-white/60 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'}`}
-              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
+        {/* Header (Memoized to prevent unnecessary re-renders) */}
+        <Header
+          isDarkMode={isDarkMode}
+          setIsDarkMode={setIsDarkMode}
+          isBgLight={isBgLight}
+          showSettings={showSettings}
+          setShowSettings={setShowSettings}
+          selectedColor={selectedColor}
+        />
 
-            {/* Dynamic BG Toggle */}
-            <div className="flex flex-col items-end">
-              <button
-                onClick={() => {
-                  if (!isDynamicBg) {
-                    setShowDynamicBgWarning(true);
-                  } else {
-                    setIsDynamicBg(false);
-                  }
-                }}
-                className={`p-2 rounded-xl transition-all active:scale-95 flex items-center gap-2 ${isDynamicBg ? 'bg-indigo-500 text-white' : (isDarkMode ? 'hover:bg-white/5 text-white/60 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900')}`}
+        {/* Atmosphere Settings Slide Drawer */}
+        <AnimatePresence>
+          {showSettings && (
+            <>
+              {/* Backdrop Blur overlay */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowSettings(false)}
+                className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-sm cursor-pointer"
+              />
+
+              {/* Sidebar drawer panel */}
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                className={`fixed right-0 top-0 bottom-0 w-full max-w-md z-[90] shadow-2xl border-l flex flex-col transition-colors duration-300 ${
+                  isBgLight 
+                    ? 'bg-white border-black/10 text-slate-900' 
+                    : 'bg-slate-950/95 backdrop-blur-xl border-white/10 text-white'
+                }`}
               >
-                <Zap className="w-5 h-5" />
-                <span className="text-[10px] font-bold hidden sm:inline uppercase tracking-widest">{isDynamicBg ? 'Dynamic ON' : 'Dynamic OFF'}</span>
-              </button>
-              {isDynamicBg && (
-                <span className="text-[7px] font-black text-red-500 uppercase tracking-tighter mt-0.5 animate-pulse">
-                  GPU Stress Warning
-                </span>
-              )}
-            </div>
-
-            {/* River Toggle */}
-            <div className="flex flex-col items-end">
-              <button
-                onClick={() => {
-                  if (!showRiver) {
-                    setShowRiverWarning(true);
-                  } else {
-                    setShowRiver(false);
-                  }
-                }}
-                className={`p-2 rounded-xl transition-all active:scale-95 flex items-center gap-2 ${showRiver ? 'bg-indigo-500 text-white' : (isDarkMode ? 'hover:bg-white/5 text-white/60 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900')}`}
-              >
-                <Waves className="w-5 h-5" />
-                <span className="text-[10px] font-bold hidden sm:inline uppercase tracking-widest">{showRiver ? 'River ON' : 'River OFF'}</span>
-              </button>
-              {showRiver && (
-                <span className="text-[7px] font-black text-red-500 uppercase tracking-tighter mt-0.5 animate-pulse">
-                  GPU Stress Warning
-                </span>
-              )}
-            </div>
-
-            <div className={`w-px h-6 mx-1 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`} />
-
-            <a 
-              href="https://github.com/VicRoger27/ColorCraft" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className={`p-2 rounded-full transition-colors ${isDarkMode ? 'hover:bg-white/5 text-white/60 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'}`}
-            >
-              <Github className="w-5 h-5" />
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-6 py-12 grid lg:grid-cols-12 gap-12">
-        {/* Left Column: Picker & Main Color */}
-        <div className="lg:col-span-5 space-y-8">
-          <section className="space-y-4">
-            <h2 className={`text-sm font-medium uppercase tracking-widest flex items-center gap-2 ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>
-              <Zap className="w-4 h-4" /> Main Color
-            </h2>
-            
-            <div className="relative group">
-              <motion.div 
-                className="w-full aspect-square rounded-3xl shadow-2xl overflow-hidden relative"
-                style={{ backgroundColor: pickerColor }}
-                layoutId="main-color"
-              >
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center z-10 pointer-events-none">
-                  <motion.span 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    key={pickerColor}
-                    className={`text-4xl md:text-6xl font-black tracking-tighter mb-4 ${chroma(pickerColor).luminance() > 0.5 ? 'text-black' : 'text-white'}`}
+                {/* Header */}
+                <div className="p-6 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold flex items-center gap-2">
+                      <Sliders className="w-5 h-5 text-indigo-500" />
+                      Atmosphere Settings
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 animate-pulse">
+                      Tailor your background & graphics
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowSettings(false)}
+                    className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
                   >
-                    {pickerColor.toUpperCase()}
-                  </motion.span>
-                  
-                  <div className="flex flex-wrap gap-2 justify-center pointer-events-auto">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        copyToClipboard(pickerColor);
-                      }}
-                      className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 ${
-                        chroma(pickerColor).luminance() > 0.5 ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      {copied ? 'Copied!' : 'Copy HEX'}
-                    </button>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCopyImage(pickerColor);
-                      }}
-                      className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 ${
-                        chroma(pickerColor).luminance() > 0.5 ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      {copiedImage ? <Check className="w-4 h-4" /> : <Image className="w-4 h-4" />}
-                      {copiedImage ? 'Copied Image!' : 'Copy Image'}
-                    </button>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        downloadColorAsPng(pickerColor, `color-${pickerColor.replace('#', '')}.png`);
-                      }}
-                      className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 ${
-                        chroma(pickerColor).luminance() > 0.5 ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      <Download className="w-4 h-4" />
-                      PNG
-                    </button>
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Options list */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-2">
+                  <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest px-4 mb-2">
+                    Active Layers
+                  </p>
+
+                  {/* Stars Toggle */}
+                  <AtmosphereSwitch
+                    label="Twinkly Stars"
+                    description="Gently flickering background particles of your selected color."
+                    icon={Sparkles}
+                    checked={showStars}
+                    onChange={() => setShowStars(!showStars)}
+                  />
+
+                  {/* River Toggle */}
+                  <AtmosphereSwitch
+                    label="Flowing River"
+                    description="Hardware-accelerated ambient stream flowing diagonally."
+                    icon={Waves}
+                    checked={showRiver}
+                    onChange={() => {
+                      if (!showRiver) {
+                        if (hasAcceptedRiverWarning) {
+                          setShowRiver(true);
+                        } else {
+                          setShowRiverWarning(true);
+                        }
+                      } else {
+                        setShowRiver(false);
+                      }
+                    }}
+                  />
+
+                  {/* Blobs Toggle */}
+                  <AtmosphereSwitch
+                    label="Floating Blobs"
+                    description="Atmospheric drifting shapes blending dynamically with the environment."
+                    icon={Layers}
+                    checked={showBlobs}
+                    onChange={() => {
+                      if (!showBlobs) {
+                        if (hasAcceptedBlobsWarning) {
+                          setShowBlobs(true);
+                        } else {
+                          setShowBlobsWarning(true);
+                        }
+                      } else {
+                        setShowBlobs(false);
+                      }
+                    }}
+                  />
+
+                  <div className="border-t border-black/10 dark:border-white/10 my-6 pt-4 px-4 space-y-2">
+                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none mb-1">
+                      Power Optimization Tag
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Shader effects like <strong className="text-indigo-500">Flowing River</strong> can be resource-intensive on older mobile GPU architectures. Turn off to lock 120Hz smooth frames.
+                    </p>
                   </div>
                 </div>
 
-                {/* Hidden Native Picker Overlay */}
-                <input 
-                  type="color" 
-                  value={pickerColor}
-                  onChange={handleColorChange}
-                  onBlur={handleColorBlur}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-0"
-                />
-              </motion.div>
-              
-              <div className={`absolute -bottom-4 left-1/2 -translate-x-1/2 backdrop-blur-xl border px-4 py-2 rounded-2xl flex items-center gap-4 shadow-xl transition-colors ${isDarkMode ? 'bg-white/10 border-white/10' : 'bg-white border-slate-200'}`}>
-                <button 
-                  onClick={generateRandomColor}
-                  className={`flex items-center gap-2 text-xs font-semibold transition-colors ${isDarkMode ? 'hover:text-indigo-400' : 'text-slate-600 hover:text-indigo-600'}`}
-                >
-                  <RefreshCw className="w-3 h-3" /> Randomize
-                </button>
-                <div className={`w-px h-4 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`} />
-                <span className={`text-[10px] uppercase font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>Click square to pick</span>
-              </div>
-            </div>
-          </section>
-
-          <section className={`rounded-2xl p-6 space-y-6 transition-colors ${isDarkMode ? 'bg-white/5 border border-white/10' : 'bg-white border border-slate-200 shadow-sm'}`}>
-            <h3 className={`text-sm font-semibold flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              <Layers className="w-4 h-4 text-indigo-400" /> Color Values
-            </h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <span className={`text-[10px] uppercase font-bold ${isDarkMode ? 'text-white/30' : 'text-slate-400'}`}>RGB</span>
-                <div className={`px-3 py-2 rounded-lg font-mono text-sm border transition-colors ${isDarkMode ? 'bg-black/40 border-white/5' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
-                  {chroma(selectedColor).rgb().join(', ')}
-                </div>
-              </div>
-              <div className="space-y-1">
-                <span className={`text-[10px] uppercase font-bold ${isDarkMode ? 'text-white/30' : 'text-slate-400'}`}>HSL</span>
-                <div className={`px-3 py-2 rounded-lg font-mono text-sm border transition-colors ${isDarkMode ? 'bg-black/40 border-white/5' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
-                  {chroma(selectedColor).hsl().map(v => isNaN(v) ? 0 : Math.round(v)).join(', ')}
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* Right Column: Harmony & Palette */}
-        <div className="lg:col-span-7 space-y-8">
-          <section className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className={`text-sm font-medium uppercase tracking-widest flex items-center gap-2 ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>
-                <Palette className="w-4 h-4" /> Harmony Generator
-              </h2>
-              <button 
-                onClick={() => downloadPaletteAsPng(palette, `palette-${harmonyType}.png`)}
-                className={`text-xs font-bold flex items-center gap-1 transition-colors ${isDarkMode ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}`}
-              >
-                Export Palette <Download className="w-3 h-3" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {(['analogous', 'complementary', 'triadic', 'tetradic', 'monochromatic'] as HarmonyType[]).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setHarmonyType(type)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all ${
-                    harmonyType === type 
-                      ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' 
-                      : (isDarkMode ? 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900')
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <AnimatePresence mode="popLayout">
-                {palette.map((color, index) => (
-                  <motion.div
-                    key={`${color}-${index}`}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ delay: index * 0.05 }}
-                    className="group relative"
+                {/* Footer */}
+                <div className="p-6 border-t border-black/10 dark:border-white/10 bg-black/[0.01] dark:bg-white/[0.01] flex items-center justify-end text-xs">
+                  <button
+                    onClick={() => setShowSettings(false)}
+                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-550 text-white font-bold transition-all cursor-pointer shadow-lg shadow-indigo-600/10 active:scale-95"
                   >
-                    <div 
-                      className="w-full h-48 rounded-2xl shadow-lg transition-transform group-hover:-translate-y-1 cursor-pointer overflow-hidden"
-                      style={{ backgroundColor: color }}
-                      onClick={() => setSelectedColor(color)}
+                    Done
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        <main className="max-w-7xl mx-auto px-6 py-12 grid lg:grid-cols-12 gap-12">
+          {/* Left Column: Picker & Main Color */}
+          <div className="lg:col-span-5 space-y-8">
+            <section className="space-y-4">
+              <h2 className={`text-sm font-semibold uppercase tracking-widest flex items-center gap-2 ${isBgLight ? 'text-slate-500' : 'text-white/60'}`}>
+                <Zap className="w-4 h-4 text-indigo-500" /> Main Color
+              </h2>
+              
+              <div className="space-y-4">
+                <motion.div 
+                  className="w-full aspect-square rounded-[2rem] shadow-2xl overflow-hidden relative"
+                  style={{ backgroundColor: pickerColor }}
+                >
+                  <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center z-10 pointer-events-none">
+                    <motion.span 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      key={selectedColor}
+                      className={`text-4xl md:text-5xl font-black tracking-tighter mb-4 ${isPickerColorLight ? 'text-black' : 'text-white'}`}
                     >
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-black/20 backdrop-blur-md ${chroma(color).luminance() > 0.5 ? 'text-black' : 'text-white'}`}>
-                          Apply Base
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between px-1">
-                      <span className={`font-mono text-xs font-bold ${isDarkMode ? 'text-white/60' : 'text-slate-500'}`}>{color.toUpperCase()}</span>
+                      {pickerColor.toUpperCase()}
+                    </motion.span>
+                    
+                    <div className="flex flex-wrap gap-2 justify-center pointer-events-auto">
                       <button 
                         onClick={(e) => {
                           e.stopPropagation();
-                          copyToClipboard(color);
+                          copyToClipboard(pickerColor);
                         }}
-                        className={`p-1.5 rounded-lg transition-colors ${isDarkMode ? 'hover:bg-white/10 text-white/40 hover:text-white' : 'hover:bg-slate-100 text-slate-400 hover:text-slate-900'}`}
+                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                        }`}
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        {copied ? 'Copied!' : 'Copy HEX'}
+                      </button>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopyImage(pickerColor);
+                        }}
+                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                        }`}
+                      >
+                        {copiedImage ? <Check className="w-4 h-4" /> : <Image className="w-4 h-4" />}
+                        {copiedImage ? 'Copied Image!' : 'Copy Image'}
+                      </button>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          downloadColorAsPng(pickerColor, `color-${pickerColor.replace('#', '')}.png`);
+                        }}
+                        className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                          isPickerColorLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                        }`}
+                      >
+                        <Download className="w-4 h-4" />
+                        PNG
                       </button>
                     </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-          </section>
+                  </div>
 
-          <section className={`rounded-3xl p-8 relative overflow-hidden transition-colors ${isDarkMode ? 'bg-indigo-500/10 border border-indigo-500/20' : 'bg-indigo-50 border border-indigo-100 shadow-sm'}`}>
-            <div className="relative z-10 space-y-4">
-              <h3 className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Need more inspiration?</h3>
-              <p className={`text-sm max-w-md ${isDarkMode ? 'text-white/60' : 'text-slate-500'}`}>
-                Generate a completely random palette based on current design trends and color theory.
-              </p>
-              <button 
-                onClick={generateRandomColor}
-                className="bg-indigo-500 hover:bg-indigo-400 text-white px-6 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 transition-all active:scale-95 shadow-xl shadow-indigo-500/20"
-              >
-                Surprise Me <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-indigo-500/20 blur-[100px] rounded-full" />
-          </section>
-        </div>
-      </main>
+                  {/* Hidden Native Picker Overlay */}
+                  <input 
+                    type="color" 
+                    value={pickerColor}
+                    onChange={handleColorChange}
+                    onBlur={handleColorBlur}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-0"
+                  />
+                </motion.div>
+                
+                {/* Flat clean action details underneath, removing overlapping layers */}
+                <div className="flex items-center justify-between px-2">
+                  <button 
+                    onClick={generateRandomColor}
+                    className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${isBgLight ? 'text-slate-700 hover:bg-black/5 hover:text-indigo-600' : 'text-white/80 hover:bg-white/5 hover:text-indigo-400'}`}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-indigo-500" /> Randomize
+                  </button>
+                </div>
+              </div>
+            </section>
 
-      <footer className={`max-w-7xl mx-auto px-6 py-12 border-t mt-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-colors ${isDarkMode ? 'border-white/5' : 'border-slate-200'}`}>
-        <div className={`flex items-center gap-2 opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-          <Palette className="w-4 h-4" />
-          <span className="text-xs font-bold tracking-widest uppercase">ColorCraft v1.1</span>
-        </div>
-        <p className={`text-xs text-center ${isDarkMode ? 'text-white/30' : 'text-slate-400'}`}>
-          Crafted with precision for designers and developers. Export high-quality color assets instantly.
-        </p>
-      </footer>
+            {/* Memoized Custom Hex Input Section */}
+            <CustomHexSection
+              customHex={customHex}
+              handleHexInputChange={handleHexInputChange}
+              isBgLight={isBgLight}
+            />
+          </div>
+
+          {/* Right Column: Harmony & Palette */}
+          <div className="lg:col-span-7 space-y-8">
+            {/* Memoized Harmony Panel Component (Zero lag on drag) */}
+            <HarmonyGeneratorPanel
+              palette={palette}
+              harmonyType={harmonyType}
+              setHarmonyType={setHarmonyType}
+              isBgLight={isBgLight}
+              setSelectedColor={setSelectedColor}
+              copyToClipboard={copyToClipboard}
+            />
+
+            {/* Memoized Color Values Output Section */}
+            <ColorValuesSection
+              selectedColor={selectedColor}
+              isBgLight={isBgLight}
+            />
+          </div>
+        </main>
+
+        <footer className={`max-w-7xl mx-auto px-6 py-12 border-t mt-12 flex flex-col md:flex-row items-center justify-between gap-6 transition-colors duration-300 ${isBgLight ? 'border-black/10' : 'border-white/5'}`}>
+          <div className={`flex items-center gap-2 opacity-50 ${isBgLight ? 'text-slate-800 font-semibold' : 'text-white'}`}>
+            <Palette className="w-4 h-4 text-indigo-500" />
+            <span className="text-xs font-bold tracking-widest uppercase">ColorCraft v1.2</span>
+          </div>
+          <p className={`text-xs text-center ${isBgLight ? 'text-slate-500 font-medium' : 'text-white/30'}`}>
+            Crafted with precision for designers and developers. Export high-quality color assets instantly.
+          </p>
+        </footer>
+      </div>
     </div>
-  </div>
-);
+  );
 }
