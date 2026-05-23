@@ -19,7 +19,8 @@ import {
   Settings,
   X,
   Sparkles,
-  Sliders
+  Sliders,
+  Eye
 } from 'lucide-react';
 import chroma from 'chroma-js';
 import { 
@@ -463,6 +464,159 @@ const CustomHexSection = React.memo(({
       {customHex.length > 0 && !isValid && (
         <p className="text-xs font-semibold text-red-500">Please enter a valid hex code (e.g. FFF or 6366F1)</p>
       )}
+    </section>
+  );
+});
+
+const ContrastCheckerSection = React.memo(({
+  selectedColor,
+  isBgLight
+}: {
+  selectedColor: string;
+  isBgLight: boolean;
+}) => {
+  let contrastWhite = 4.5;
+  let contrastDark = 4.5;
+  let currentContrast = 4.5;
+  const currentBgColor = isBgLight ? '#FFFFFF' : '#020617';
+  try {
+    contrastWhite = chroma.contrast(selectedColor, '#FFFFFF');
+    contrastDark = chroma.contrast(selectedColor, '#020617');
+    currentContrast = chroma.contrast(selectedColor, currentBgColor);
+  } catch (e) {
+    // Fallback
+  }
+
+  return (
+    <section className={`rounded-3xl p-6 space-y-4 transition-colors duration-300 ${isBgLight ? 'bg-white/95 border border-black/10 shadow-lg text-slate-900' : 'bg-slate-950/80 border border-white/10 shadow-xl text-white'}`}>
+      <div className="flex justify-between items-center">
+        <h3 className={`text-sm font-semibold flex items-center gap-2 ${isBgLight ? 'text-slate-900' : 'text-white'}`}>
+          <Eye className="w-4 h-4 text-indigo-500" /> Contrast Checker
+        </h3>
+        <span className="text-[9.5px] font-mono font-bold opacity-50 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400">
+          WCAG 2.1 Standard
+        </span>
+      </div>
+
+      {/* Main Ratio & Standard Metrics */}
+      <div className="flex items-center gap-3">
+        <div className={`px-3 py-2.5 rounded-2xl flex flex-col justify-center items-center font-mono w-24 border ${
+          isBgLight ? 'bg-slate-100 border-black/5' : 'bg-black/30 border-white/5'
+        }`}>
+          <span className="text-[8.5px] uppercase font-bold tracking-wider opacity-50">Ratio</span>
+          <span className="text-lg font-black text-indigo-500">{currentContrast.toFixed(2)}:1</span>
+        </div>
+
+        <div className="flex-1 space-y-1.5">
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-medium opacity-70">Normal (Small Text)</span>
+            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider uppercase border ${
+              currentContrast >= 7.0 
+                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                : currentContrast >= 4.5 
+                  ? 'bg-teal-500/10 text-teal-500 border-teal-500/20' 
+                  : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+            }`}>
+              {currentContrast >= 7.0 ? 'AAA Pass' : currentContrast >= 4.5 ? 'AA Pass' : 'Fail'}
+            </span>
+          </div>
+          
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-medium opacity-70">Large Text & UI Element</span>
+            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider uppercase border ${
+              currentContrast >= 4.5 
+                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                : currentContrast >= 3.0 
+                  ? 'bg-teal-500/10 text-teal-500 border-teal-500/20' 
+                  : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+            }`}>
+              {currentContrast >= 4.5 ? 'AAA Pass' : currentContrast >= 3.0 ? 'AA Pass' : 'Fail'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Side-by-side Live text render preview cards */}
+      <div className="grid grid-cols-2 gap-2">
+        {/* Light Mode Preview */}
+        <div 
+          className="p-3 rounded-2xl border flex flex-col gap-1.5 transition-all bg-white border-black/10 shadow-sm"
+        >
+          <div className="flex items-center justify-between opacity-50 font-semibold text-[8px] text-slate-500">
+            <span className="uppercase tracking-widest font-mono">
+              Light Preview
+            </span>
+            <span className="font-mono">
+              #FFF vs {selectedColor}
+            </span>
+          </div>
+
+          <div className="space-y-0.5">
+            <p 
+              className="text-[10px] sm:text-[11px] font-medium leading-relaxed font-sans"
+              style={{ color: selectedColor }}
+            >
+              The quick brown fox jumps over...
+            </p>
+            <p 
+              className="text-xs font-black tracking-tight font-sans"
+              style={{ color: selectedColor }}
+            >
+              Aa PREVIEW
+            </p>
+          </div>
+        </div>
+
+        {/* Dark Mode Preview */}
+        <div 
+          className="p-3 rounded-2xl border flex flex-col gap-1.5 transition-all bg-slate-950 border-white/5 shadow-sm"
+        >
+          <div className="flex items-center justify-between opacity-40 font-semibold text-[8px] text-white">
+            <span className="uppercase tracking-widest font-mono">
+              Dark Preview
+            </span>
+            <span className="font-mono">
+              #0206 vs {selectedColor}
+            </span>
+          </div>
+
+          <div className="space-y-0.5">
+            <p 
+              className="text-[10px] sm:text-[11px] font-medium leading-relaxed font-sans"
+              style={{ color: selectedColor }}
+            >
+              The quick brown fox jumps over...
+            </p>
+            <p 
+              className="text-xs font-black tracking-tight font-sans"
+              style={{ color: selectedColor }}
+            >
+              Aa PREVIEW
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Side-by-side Dark and Light environment indicators */}
+      <div className="grid grid-cols-2 gap-2 text-[9px] font-semibold">
+        <div className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 ${
+          isBgLight ? 'bg-black/[0.02] border-black/5' : 'bg-white/[0.02] border-white/5'
+        }`}>
+          <span className="opacity-45 uppercase font-mono tracking-wider">On Light (#FFF)</span>
+          <span className={`font-mono font-black ${contrastWhite >= 4.5 ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
+            {contrastWhite.toFixed(1)}:1 — {contrastWhite >= 4.5 ? (contrastWhite >= 7.0 ? 'AAA' : 'AA') : 'Fail'}
+          </span>
+        </div>
+
+        <div className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 ${
+          isBgLight ? 'bg-black/[0.02] border-black/5' : 'bg-white/[0.02] border-white/5'
+        }`}>
+          <span className="opacity-45 uppercase font-mono tracking-wider">On Dark (#0206)</span>
+          <span className={`font-mono font-black ${contrastDark >= 4.5 ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
+            {contrastDark.toFixed(1)}:1 — {contrastDark >= 4.5 ? (contrastDark >= 7.0 ? 'AAA' : 'AA') : 'Fail'}
+          </span>
+        </div>
+      </div>
     </section>
   );
 });
@@ -1055,6 +1209,12 @@ export default function App() {
                   <CustomHexSection
                     customHex={customHex}
                     handleHexInputChange={handleHexInputChange}
+                    isBgLight={isBgLight}
+                  />
+
+                  {/* Real-time Contrast Ratio Checker */}
+                  <ContrastCheckerSection
+                    selectedColor={selectedColor}
                     isBgLight={isBgLight}
                   />
                 </div>

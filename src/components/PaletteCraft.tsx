@@ -605,6 +605,155 @@ export const PaletteCraft: React.FC<PaletteCraftProps> = ({
                     }}
                   />
                 </div>
+
+                {/* REAL-TIME WCAG CONTRAST RATIO CHECKER */}
+                {(() => {
+                  let contrastWhite = 4.5;
+                  let contrastDark = 4.5;
+                  let currentContrast = 4.5;
+                  const currentBgColor = isBgLight ? '#FFFFFF' : '#020617';
+                  try {
+                    contrastWhite = chroma.contrast(currentSlotColor, '#FFFFFF');
+                    contrastDark = chroma.contrast(currentSlotColor, '#020617');
+                    currentContrast = chroma.contrast(currentSlotColor, currentBgColor);
+                  } catch (e) {
+                    // Fallback
+                  }
+
+                  return (
+                    <div className={`mt-5 pt-5 border-t ${isBgLight ? 'border-black/5' : 'border-white/5'} space-y-3.5`}>
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10.5px] font-bold uppercase tracking-widest text-indigo-500 flex items-center gap-1.5">
+                          <Eye className="w-3.5 h-3.5" />
+                          Contrast Checker
+                        </span>
+                        <span className="text-[9.5px] font-mono font-bold opacity-50 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400">
+                          WCAG 2.1 Standard
+                        </span>
+                      </div>
+
+                      {/* Main Ratio & Standard Metrics */}
+                      <div className="flex items-center gap-3">
+                        <div className={`px-3 py-2.5 rounded-2xl flex flex-col justify-center items-center font-mono w-24 border ${
+                          isBgLight ? 'bg-white border-black/5' : 'bg-black/30 border-white/5'
+                        }`}>
+                          <span className="text-[8.5px] uppercase font-bold tracking-wider opacity-50">Ratio</span>
+                          <span className="text-lg font-black text-indigo-500">{currentContrast.toFixed(2)}:1</span>
+                        </div>
+
+                        <div className="flex-1 space-y-1.5">
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="font-medium opacity-70">Normal (Small Text)</span>
+                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider uppercase border ${
+                              currentContrast >= 7.0 
+                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                                : currentContrast >= 4.5 
+                                  ? 'bg-teal-500/10 text-teal-500 border-teal-500/20' 
+                                  : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+                            }`}>
+                              {currentContrast >= 7.0 ? 'AAA Pass' : currentContrast >= 4.5 ? 'AA Pass' : 'Fail'}
+                            </span>
+                          </div>
+                          
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="font-medium opacity-70">Large Text & UI Element</span>
+                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider uppercase border ${
+                              currentContrast >= 4.5 
+                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                                : currentContrast >= 3.0 
+                                  ? 'bg-teal-500/10 text-teal-500 border-teal-500/20' 
+                                  : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+                            }`}>
+                              {currentContrast >= 4.5 ? 'AAA Pass' : currentContrast >= 3.0 ? 'AA Pass' : 'Fail'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Side-by-side Live text render preview cards */}
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Light Mode Preview */}
+                        <div 
+                          className="p-3 rounded-2xl border flex flex-col gap-1.5 transition-all bg-white border-black/10 shadow-sm"
+                        >
+                          <div className="flex items-center justify-between opacity-50 font-semibold text-[8px] text-slate-500">
+                            <span className="uppercase tracking-widest font-mono">
+                              Light Preview
+                            </span>
+                            <span className="font-mono">
+                              #FFF vs {currentSlotColor}
+                            </span>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <p 
+                              className="text-[10px] sm:text-[11px] font-medium leading-relaxed font-sans"
+                              style={{ color: currentSlotColor }}
+                            >
+                              The quick brown fox jumps over...
+                            </p>
+                            <p 
+                              className="text-xs font-black tracking-tight font-sans"
+                              style={{ color: currentSlotColor }}
+                            >
+                              Aa PREVIEW
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Dark Mode Preview */}
+                        <div 
+                          className="p-3 rounded-2xl border flex flex-col gap-1.5 transition-all bg-slate-950 border-white/5 shadow-sm"
+                        >
+                          <div className="flex items-center justify-between opacity-40 font-semibold text-[8px] text-white">
+                            <span className="uppercase tracking-widest font-mono">
+                              Dark Preview
+                            </span>
+                            <span className="font-mono">
+                              #0206 vs {currentSlotColor}
+                            </span>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <p 
+                              className="text-[10px] sm:text-[11px] font-medium leading-relaxed font-sans"
+                              style={{ color: currentSlotColor }}
+                            >
+                              The quick brown fox jumps over...
+                            </p>
+                            <p 
+                              className="text-xs font-black tracking-tight font-sans"
+                              style={{ color: currentSlotColor }}
+                            >
+                              Aa PREVIEW
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Side-by-side Dark and Light environment indicators */}
+                      <div className="grid grid-cols-2 gap-2 text-[9px] font-semibold">
+                        <div className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 ${
+                          isBgLight ? 'bg-black/[0.02] border-black/5' : 'bg-white/[0.02] border-white/5'
+                        }`}>
+                          <span className="opacity-45 uppercase font-mono tracking-wider">On Light (#FFF)</span>
+                          <span className={`font-mono font-black ${contrastWhite >= 4.5 ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
+                            {contrastWhite.toFixed(1)}:1 — {contrastWhite >= 4.5 ? (contrastWhite >= 7.0 ? 'AAA' : 'AA') : 'Fail'}
+                          </span>
+                        </div>
+
+                        <div className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 ${
+                          isBgLight ? 'bg-black/[0.02] border-black/5' : 'bg-white/[0.02] border-white/5'
+                        }`}>
+                          <span className="opacity-45 uppercase font-mono tracking-wider">On Dark (#0206)</span>
+                          <span className={`font-mono font-black ${contrastDark >= 4.5 ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
+                            {contrastDark.toFixed(1)}:1 — {contrastDark >= 4.5 ? (contrastDark >= 7.0 ? 'AAA' : 'AA') : 'Fail'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -1022,9 +1171,9 @@ export const PaletteCraft: React.FC<PaletteCraftProps> = ({
                 </div>
               ) : (
                 <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
-                  {savedPalettes.map((p) => (
+                  {savedPalettes.map((p, idx) => (
                     <div
-                      key={p.id}
+                      key={`${p.id}-${idx}`}
                       className={`p-3 rounded-2xl border flex flex-col gap-2.5 transition-all hover:scale-[1.01] ${
                         isBgLight
                           ? 'bg-white border-black/5 shadow-sm'
