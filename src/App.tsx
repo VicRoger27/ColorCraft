@@ -67,50 +67,61 @@ const fastDarkenColor = (hex: string, factor = 0.77): string => {
   return `#${toHex(dr)}${toHex(dg)}${toHex(db)}`;
 };
 
-const Glitter = React.memo(() => {
-  const particles = useMemo(() => Array.from({ length: 25 }).map((_, i) => ({
-    id: i,
+const SingleStar = React.memo(() => {
+  const [cycle, setCycle] = useState(0);
+  const [coords, setCoords] = useState(() => ({
     left: Math.random() * 100 + '%',
     top: Math.random() * 100 + '%',
     size: Math.random() * 4 + 2, // 2px to 6px
-    delay: Math.random() * 5 + 's',
-    duration: Math.random() * 3 + 2 + 's',
-  })), []);
+  }));
+
+  // Initial animation has a random delay, subsequent ones loop back instantly in their new home
+  const delay = useMemo(() => (cycle === 0 ? Math.random() * 5 : 0), [cycle]);
+  const duration = useMemo(() => Math.random() * 3 + 2, [cycle]); // 2s to 5s
+
+  const handleComplete = useCallback(() => {
+    setCoords({
+      left: Math.random() * 100 + '%',
+      top: Math.random() * 100 + '%',
+      size: Math.random() * 4 + 2,
+    });
+    setCycle((prev) => prev + 1);
+  }, []);
+
+  return (
+    <motion.div
+      key={cycle}
+      className="absolute rounded-full pointer-events-none"
+      style={{
+        width: `${coords.size}px`,
+        height: `${coords.size}px`,
+        left: coords.left,
+        top: coords.top,
+        backgroundColor: 'var(--selected-color, currentColor)',
+        willChange: 'transform, opacity',
+      }}
+      initial={{ opacity: 0.15, scale: 0.6 }}
+      animate={{
+        opacity: [0.15, 0.8, 0.15],
+        scale: [0.6, 1.3, 0.6],
+      }}
+      transition={{
+        duration: duration,
+        delay: delay,
+        ease: "easeInOut",
+      }}
+      onAnimationComplete={handleComplete}
+    />
+  );
+});
+
+const Glitter = React.memo(() => {
+  const starIndices = useMemo(() => Array.from({ length: 25 }).map((_, i) => i), []);
 
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-[1] select-none">
-      <style>{`
-        @keyframes glitter-sparkle {
-          0%, 100% {
-            opacity: 0.15;
-            transform: scale(0.6);
-          }
-          50% {
-            opacity: 0.8;
-            transform: scale(1.3);
-          }
-        }
-        .glitter-particle {
-          position: absolute;
-          border-radius: 50%;
-          animation: glitter-sparkle ease-in-out infinite;
-          background-color: var(--selected-color, currentColor);
-          will-change: transform, opacity;
-        }
-      `}</style>
-      {particles.map((p) => (
-        <div
-          key={p.id}
-          className="glitter-particle"
-          style={{
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            left: p.left,
-            top: p.top,
-            animationDelay: p.delay,
-            animationDuration: p.duration,
-          } as React.CSSProperties}
-        />
+      {starIndices.map((i) => (
+        <SingleStar key={i} />
       ))}
     </div>
   );
@@ -860,14 +871,7 @@ export default function App() {
                     }}
                   />
 
-                  <div className="border-t border-black/10 dark:border-white/10 my-6 pt-4 px-4 space-y-2">
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none mb-1">
-                      Power Optimization Tag
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Shader effects like <strong className="text-indigo-500">Flowing River</strong> can be resource-intensive on older mobile GPU architectures. Turn off to lock 120Hz smooth frames.
-                    </p>
-                  </div>
+
                 </div>
 
                 {/* Footer */}
