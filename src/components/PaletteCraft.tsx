@@ -158,28 +158,43 @@ export const PaletteCraft: React.FC<PaletteCraftProps> = ({
   const [activeSlotIndex, setActiveSlotIndex] = useState<number>(0);
 
   const currentSlotColor = draftColors[activeSlotIndex] || '#11FFAA';
-  const [typedHex, setTypedHex] = useState<string>(currentSlotColor);
+  const [typedHex, setTypedHex] = useState<string>(() => currentSlotColor.replace('#', ''));
+  const isHexFocusedRef = React.useRef(false);
 
   useEffect(() => {
-    setTypedHex(currentSlotColor);
+    if (!isHexFocusedRef.current) {
+      setTypedHex(currentSlotColor.replace('#', ''));
+    }
     if (activeColor.toUpperCase() !== currentSlotColor.toUpperCase()) {
       setActiveColor(currentSlotColor);
     }
   }, [currentSlotColor, activeSlotIndex, activeColor, setActiveColor]);
 
-  const handleTypedHexChange = (val: string) => {
-    setTypedHex(val);
-    let cleanVal = val.trim();
-    if (!cleanVal.startsWith('#')) {
-      cleanVal = '#' + cleanVal;
-    }
-    if (chroma.valid(cleanVal)) {
-      const hexColor = chroma(cleanVal).hex().toUpperCase();
+  const handleTypedHexChange = (rawVal: string) => {
+    const cleanVal = rawVal.replace(/[^0-9A-Fa-f]/g, '').slice(0, 6);
+    setTypedHex(cleanVal);
+    if (cleanVal.length === 6 && chroma.valid('#' + cleanVal)) {
+      const hexColor = chroma('#' + cleanVal).hex().toUpperCase();
       setDraftColors((prev) => {
         const next = [...prev];
         next[activeSlotIndex] = hexColor;
         return next;
       });
+    }
+  };
+
+  const handleTypedHexBlur = () => {
+    isHexFocusedRef.current = false;
+    if ((typedHex.length === 3 || typedHex.length === 6) && chroma.valid('#' + typedHex)) {
+      const hexColor = chroma('#' + typedHex).hex().toUpperCase();
+      setDraftColors((prev) => {
+        const next = [...prev];
+        next[activeSlotIndex] = hexColor;
+        return next;
+      });
+      setTypedHex(hexColor.replace('#', ''));
+    } else {
+      setTypedHex(currentSlotColor.replace('#', ''));
     }
   };
 
@@ -494,8 +509,21 @@ export const PaletteCraft: React.FC<PaletteCraftProps> = ({
                 <input
                   type="text"
                   maxLength={7}
-                  value={typedHex.replace('#', '')}
+                  value={typedHex}
                   onChange={(e) => handleTypedHexChange(e.target.value)}
+                  onFocus={() => {
+                    isHexFocusedRef.current = true;
+                  }}
+                  onBlur={handleTypedHexBlur}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                   placeholder="6366F1"
                   aria-label="Active slot hex value"
                   className={`iced-control pl-7 pr-3 py-2.5 rounded-xl text-sm font-mono font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full uppercase ${

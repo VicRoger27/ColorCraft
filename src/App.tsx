@@ -667,13 +667,19 @@ const CustomHexSection = React.memo(
   ({
     customHex,
     handleHexInputChange,
+    handleHexFocus,
+    handleHexBlur,
+    handleHexKeyDown,
     isBgLight,
   }: {
     customHex: string;
     handleHexInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    handleHexFocus: () => void;
+    handleHexBlur: () => void;
+    handleHexKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
     isBgLight: boolean;
   }) => {
-    const isValid = chroma.valid('#' + customHex);
+    const isValid = (customHex.length === 3 || customHex.length === 6) && chroma.valid('#' + customHex);
     return (
       <section
         className={`iced-surface rounded-3xl p-6 space-y-3 transition-colors duration-300 pointer-events-auto ${
@@ -700,11 +706,18 @@ const CustomHexSection = React.memo(
           <input
             type="text"
             placeholder="6366F1"
-            value={customHex.toUpperCase()}
+            value={customHex}
             onChange={handleHexInputChange}
-            maxLength={6}
+            onFocus={handleHexFocus}
+            onBlur={handleHexBlur}
+            onKeyDown={handleHexKeyDown}
+            maxLength={7}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             aria-label="Custom HEX color code"
-            className={`iced-control w-full pl-8 pr-12 py-3 rounded-xl font-mono text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors ${
+            className={`iced-control w-full pl-8 pr-12 py-3 rounded-xl font-mono text-sm font-semibold uppercase tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors ${
               isBgLight
                 ? 'text-slate-900 placeholder-slate-400'
                 : 'text-white placeholder-slate-500'
@@ -1167,6 +1180,7 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [blobResetNonce, setBlobResetNonce] = useState(0);
   const toastTimerRef = useRef<number | null>(null);
+  const isHexFocusedRef = useRef(false);
 
   const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
 
@@ -1194,7 +1208,9 @@ export default function App() {
 
   useEffect(() => {
     setPickerColor(selectedColor);
-    setCustomHex(selectedColor.replace('#', ''));
+    if (!isHexFocusedRef.current) {
+      setCustomHex(selectedColor.replace('#', ''));
+    }
   }, [selectedColor]);
 
   const updatePalette = useCallback(() => {
@@ -1210,12 +1226,33 @@ export default function App() {
   };
 
   const handleHexInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/[^0-9A-Fa-f]/g, '');
+    const val = e.target.value.replace(/[^0-9A-Fa-f]/g, '').slice(0, 6);
     setCustomHex(val);
 
-    const normalizedVal = '#' + val;
-    if ((val.length === 3 || val.length === 6) && chroma.valid(normalizedVal)) {
-      setSelectedColor(chroma(normalizedVal).hex().toUpperCase());
+    // Only auto-apply 6-digit hex live so 3-digit shorthand (e.g. "11f" on the way to "11ffaa") never overwrites typing
+    if (val.length === 6 && chroma.valid('#' + val)) {
+      setSelectedColor(chroma('#' + val).hex().toUpperCase());
+    }
+  }, []);
+
+  const handleHexFocus = useCallback(() => {
+    isHexFocusedRef.current = true;
+  }, []);
+
+  const handleHexBlur = useCallback(() => {
+    isHexFocusedRef.current = false;
+    if ((customHex.length === 3 || customHex.length === 6) && chroma.valid('#' + customHex)) {
+      const normalized = chroma('#' + customHex).hex().toUpperCase();
+      setSelectedColor(normalized);
+      setCustomHex(normalized.replace('#', ''));
+    } else {
+      setCustomHex(selectedColor.replace('#', ''));
+    }
+  }, [customHex, selectedColor]);
+
+  const handleHexKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
     }
   }, []);
 
@@ -1809,6 +1846,9 @@ export default function App() {
                   <CustomHexSection
                     customHex={customHex}
                     handleHexInputChange={handleHexInputChange}
+                    handleHexFocus={handleHexFocus}
+                    handleHexBlur={handleHexBlur}
+                    handleHexKeyDown={handleHexKeyDown}
                     isBgLight={isBgLight}
                   />
 
