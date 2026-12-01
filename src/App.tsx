@@ -503,6 +503,34 @@ const AtmosphereSwitch = React.memo(
   }
 );
 
+const BrandLogo = ({ className = 'w-8 h-8' }: { className?: string }) => {
+  const gradId = React.useId();
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 32 32"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#6366f1" />
+          <stop offset="100%" stopColor="#9333ea" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill={`url(#${gradId})`} />
+      <path
+        d="M16 7C11.03 7 7 11.03 7 16s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5h1.77c2.21 0 4-1.79 4-4 0-4.97-4.03-9-9-9z"
+        fill="white"
+      />
+      <circle cx="12" cy="15" r="1.2" fill={`url(#${gradId})`} />
+      <circle cx="14" cy="11" r="1.2" fill={`url(#${gradId})`} />
+      <circle cx="18" cy="11" r="1.2" fill={`url(#${gradId})`} />
+      <circle cx="20" cy="15" r="1.2" fill={`url(#${gradId})`} />
+    </svg>
+  );
+};
+
 const Header = React.memo(
   ({
     isDarkMode,
@@ -510,7 +538,6 @@ const Header = React.memo(
     isBgLight,
     showSettings,
     setShowSettings,
-    selectedColor,
     currentMode,
     setCurrentMode,
     activeLayerCount,
@@ -520,7 +547,6 @@ const Header = React.memo(
     isBgLight: boolean;
     showSettings: boolean;
     setShowSettings: (val: boolean) => void;
-    selectedColor: string;
     currentMode: 'colorcraft' | 'palettecraft';
     setCurrentMode: (val: 'colorcraft' | 'palettecraft') => void;
     activeLayerCount: number;
@@ -537,14 +563,7 @@ const Header = React.memo(
             onClick={() => setCurrentMode('colorcraft')}
             className="flex items-center gap-2.5 text-left group cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg"
           >
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0 border border-black/10 dark:border-white/15"
-              style={{
-                background: `linear-gradient(135deg, ${selectedColor}, #4f46e5)`,
-              }}
-            >
-              <Palette className="w-4 h-4 text-white drop-shadow-sm" />
-            </div>
+            <BrandLogo className="w-8 h-8 shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0" />
             <span className="text-lg font-extrabold tracking-tight whitespace-nowrap">
               ColorCraft
             </span>
@@ -1425,7 +1444,6 @@ export default function App() {
           isBgLight={isBgLight}
           showSettings={showSettings}
           setShowSettings={setShowSettings}
-          selectedColor={selectedColor}
           currentMode={currentMode}
           setCurrentMode={setCurrentMode}
           activeLayerCount={activeLayerCount}
@@ -1850,7 +1868,7 @@ export default function App() {
           }`}
         >
           <div className="flex items-center gap-2 text-xs font-semibold">
-            <Palette className="w-4 h-4 text-indigo-500" />
+            <BrandLogo className="w-5 h-5 shrink-0" />
             <span>ColorCraft Studio</span>
           </div>
           <p className="text-xs text-center">
