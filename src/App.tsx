@@ -1085,18 +1085,24 @@ const HarmonyGeneratorPanel = React.memo(
           </div>
         </div>
 
-        <div className="iced-control flex flex-wrap gap-1.5 p-1 rounded-2xl">
+        <div
+          role="group"
+          aria-label="Color harmony modes"
+          className="iced-control flex flex-wrap items-center gap-1 p-1 rounded-2xl"
+        >
           {(['analogous', 'complementary', 'triadic', 'tetradic', 'monochromatic'] as HarmonyType[]).map(
             (type) => (
               <button
                 key={type}
+                type="button"
+                aria-pressed={harmonyType === type}
                 onClick={() => setHarmonyType(type)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold capitalize transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`flex-1 min-w-[108px] text-center px-3 py-2 rounded-xl text-xs font-semibold capitalize transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   harmonyType === type
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : isBgLight
-                      ? 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
-                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      ? 'text-slate-700 hover:text-slate-900 hover:bg-white/75'
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 {type}
