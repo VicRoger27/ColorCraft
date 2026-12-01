@@ -133,13 +133,13 @@ const Glitter = React.memo(({ intensityFactor }: { intensityFactor: number }) =>
 });
 
 const BLOB_PRESETS = [
-  { size: 280, xPct: 0.05, yPct: 0.08, vx: 34, vy: 22, phase: 0.4, opacity: 0.56 },
-  { size: 220, xPct: 0.78, yPct: 0.08, vx: -28, vy: 26, phase: 1.5, opacity: 0.48 },
-  { size: 320, xPct: 0.42, yPct: 0.18, vx: 26, vy: -20, phase: 2.7, opacity: 0.44 },
-  { size: 250, xPct: 0.08, yPct: 0.62, vx: 30, vy: -26, phase: 3.9, opacity: 0.52 },
-  { size: 290, xPct: 0.72, yPct: 0.58, vx: -32, vy: -22, phase: 5.1, opacity: 0.5 },
-  { size: 210, xPct: 0.34, yPct: 0.74, vx: 24, vy: 28, phase: 0.9, opacity: 0.46 },
-  { size: 240, xPct: 0.84, yPct: 0.34, vx: -25, vy: 30, phase: 4.4, opacity: 0.48 },
+  { size: 520, xPct: 0.02, yPct: 0.04, vx: 34, vy: 22, phase: 0.4, opacity: 0.54 },
+  { size: 440, xPct: 0.74, yPct: 0.04, vx: -28, vy: 26, phase: 1.5, opacity: 0.48 },
+  { size: 620, xPct: 0.36, yPct: 0.14, vx: 26, vy: -20, phase: 2.7, opacity: 0.42 },
+  { size: 480, xPct: 0.04, yPct: 0.56, vx: 30, vy: -26, phase: 3.9, opacity: 0.5 },
+  { size: 560, xPct: 0.68, yPct: 0.52, vx: -32, vy: -22, phase: 5.1, opacity: 0.48 },
+  { size: 420, xPct: 0.28, yPct: 0.68, vx: 24, vy: 28, phase: 0.9, opacity: 0.46 },
+  { size: 490, xPct: 0.80, yPct: 0.28, vx: -25, vy: 30, phase: 4.4, opacity: 0.46 },
 ];
 
 interface BlobPhysicsState {
@@ -392,8 +392,8 @@ const FloatingBlobs = React.memo(
               className="w-full h-full rounded-full pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle, var(--blob-color, #6366f1) 0%, color-mix(in srgb, var(--blob-color, #6366f1) 45%, transparent) 48%, transparent 74%)',
-                filter: 'blur(36px)',
+                  'radial-gradient(circle, var(--blob-color, #6366f1) 0%, color-mix(in srgb, var(--blob-color, #6366f1) 50%, transparent) 52%, transparent 76%)',
+                filter: 'blur(48px)',
                 opacity: preset.opacity,
               }}
             />
